@@ -1,0 +1,18 @@
+/* TalkBox: the SDK's flash code, less what is left to the SDK's RAM
+ * section (see ld/README): TinyDevLib, core 1's ADB and LocalTalk code, what it
+ * calls in the SDK (the timer, the PIO and GPIO set-up, pico_rand, the
+ * boot ROM's helpers), newlib's memcpy, memset and memmove, and TinyUSB and PIO-USB
+ */
+*(EXCLUDE_FILE(*libgcc.a: *libm.a: *TinyDevLib/*.o
+	       *src/adb/adb_line_pio.cpp.o *src/adb/adb_engine.cpp.o
+	       *src/adb/adb_device.cpp.o *src/adb/adb_keyboard.cpp.o *src/adb/adb_mouse.cpp.o
+	       *src/core1.cpp.o
+	       *src/net/localtalk/rx.cpp.o *src/net/localtalk/tx.cpp.o
+	       *src/net/localtalk/frame.cpp.o *src/net/localtalk/engine.cpp.o
+	       *src/net/skb.cpp.o
+	       *src/core1_guard.cpp.o
+	       *tinyusb/src/*.o *Pico-PIO-USB/src/*.o
+	       *hardware_timer/timer.c.o *hardware_pio/pio.c.o *hardware_gpio/gpio.c.o
+	       *pico_rand/rand.c.o *pico_bootrom/bootrom.c.o
+	       *libc.a:libc_a-memcpy.o *libc.a:libc_a-memset.o *libc.a:libc_a-memmove.o
+	       *libg.a:libc_a-memcpy.o *libg.a:libc_a-memset.o *libg.a:libc_a-memmove.o) .text*)

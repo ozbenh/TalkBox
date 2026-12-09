@@ -1,0 +1,14 @@
+# Busy spinner, frame 3 of 4: a ring with its bottom left quarter missing.
+# The frames in order turn it clockwise.
+....XXXX....
+..XXXXXXXX..
+.XXX....XXX.
+.XX......XX.
+XX........XX
+XX........XX
+..........XX
+..........XX
+.........XX.
+........XXX.
+......XXXX..
+......XX....

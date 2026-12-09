@@ -1,0 +1,13 @@
+Designator,Rotation,Why
+U4,0,JLCPCB's SOT-23-5 zero is 180 deg from KiCad's (preview 2026-11-27)
+U5,270,JLCPCB's SOT-583 model is sideways at KiCad's 0 (preview 2026-11-27)
+SW2,270,JLCPCB's model has its legs top/bottom at KiCad's 0 (preview 2026-11-27)
+Q1,180,JLCPCB's SOT-23 (BSS138) zero is 180 deg from KiCad's (preview 2026-11-27)
+Q2,180,as Q1
+Q3,180,as Q1
+Q4,180,as Q1
+D5,270,JLCPCB's SOT-23 (PSM712) zero is 180 deg from KiCad's (preview 2026-11-27)
+D6,270,as D5
+U7,270,JLCPCB's SOT-23-6 model is sideways at KiCad's 0: pin 1 bottom-left (preview 2026-11-27)
+U8,270,JLCPCB's SOT-23-6 model is sideways at KiCad's 0: pin 1 bottom-left (preview 2026-11-27)
+U6,90,JLCPCB's TSSOP-10 model is sideways at KiCad's 180: pin 1 top right (preview 2026-11-27; U6 added for the prototype)

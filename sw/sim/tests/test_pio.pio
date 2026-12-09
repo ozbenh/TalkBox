@@ -1,0 +1,238 @@
+; Small programs for the PIO emulator's tests (test_pio_sim.cpp). Each
+; pushes what it computed, and ends in a loop on itself.
+
+; SET, MOV and its operations, PUSH
+.program t_set_mov
+    set x, 21
+    mov isr, x
+    push                ; 21
+    mov isr, ~x
+    push                ; ~21
+    mov isr, ::x
+    push                ; 21, bits reversed
+    set y, 7
+    mov isr, y
+    push                ; 7
+    mov isr, null
+    push                ; 0
+stop:
+    jmp stop
+
+; JMP's conditions
+.program t_jmp
+    set x, 3
+loop:
+    jmp x-- loop        ; 4 turns, X ends at 0 - 1
+    mov isr, x
+    push                ; 0xffffffff
+    set y, 0
+    jmp !y y_zero
+    set x, 1
+y_zero:
+    set x, 2
+    mov isr, x
+    push                ; 2
+    set y, 2
+    jmp x!=y not_equal
+    set x, 9
+not_equal:
+    mov isr, x
+    push                ; 9
+    jmp pin high
+    set x, 0
+    jmp done
+high:
+    set x, 1
+done:
+    mov isr, x
+    push                ; the JMP pin's level
+stop:
+    jmp stop
+
+; IN: shifting, and autopush when configured
+.program t_in
+    set x, 5
+    set y, 2
+    in x, 3
+    in y, 3
+    in x, 3
+    in y, 3
+    push                ; what is left in the ISR
+stop:
+    jmp stop
+
+; OUT, PULL and !OSRE
+.program t_out
+    pull block
+    out x, 4
+    out y, 4
+    mov isr, x
+    push                ; the word's first 4 bits
+    mov isr, y
+    push                ; the next 4
+    out isr, 8
+    push                ; the next 8
+    jmp !osre has_bits
+    set x, 0
+    jmp done
+has_bits:
+    set x, 1
+done:
+    mov isr, x
+    push                ; 1: bits are left
+stop:
+    jmp stop
+
+; OUT with autopull: a byte at a time
+.program t_autopull
+    out x, 8
+    mov isr, x
+    push
+
+; PULL from an empty FIFO, without blocking: X
+.program t_pull_noblock
+    set x, 13
+    pull noblock
+    mov isr, osr
+    push                ; 13
+stop:
+    jmp stop
+
+; Pins, side-set and delays: their times are checked
+.program t_pins
+.side_set 1 opt
+    set pins, 1 [3]
+    set pins, 0 side 1 [1]
+    nop side 0
+stop:
+    jmp stop
+
+; OUT PINS and OUT PINDIRS
+.program t_out_pins
+    pull block
+    out pindirs, 4
+    out pins, 4
+stop:
+    jmp stop
+
+; WAIT on pins
+.program t_wait_pin
+    wait 1 gpio 4
+    in null, 32         ; pushed now, by autopush
+    wait 0 pin 1        ; IN_BASE 3: GPIO 4
+    in null, 32
+stop:
+    jmp stop
+
+; IRQ flags between two state machines
+.program t_irq_waiter
+    wait 1 irq 3        ; then cleared
+    set x, 1
+    mov isr, x
+    push                ; 1
+    irq clear 2
+stop:
+    jmp stop
+
+.program t_irq_setter
+    irq set 3
+    irq wait 2          ; until the other clears it
+    set x, 5
+    mov isr, x
+    push                ; 5
+stop:
+    jmp stop
+
+; IRQ REL: flag 1 plus the state machine's number
+.program t_irq_rel
+    irq set 1 rel
+stop:
+    jmp stop
+
+; EXEC, from OUT and from MOV, each of an instruction that sets X
+.program t_exec
+    pull block
+    out exec, 16        ; the word's low half
+    mov isr, x
+    push
+    pull block
+    out y, 16
+    mov exec, y
+    mov isr, x
+    push
+stop:
+    jmp stop
+
+; MOV STATUS
+.program t_status
+    mov x, status
+    mov isr, x
+    push
+stop:
+    jmp stop
+
+; Pushes without blocking, 9 down to 0: the FIFO keeps the first ones
+.program t_push_noblock
+    set x, 9
+loop:
+    mov isr, x
+    push noblock
+    jmp x-- loop
+stop:
+    jmp stop
+
+; Autopull between OUTs: refilled during the delay, if there is data
+.program t_autopull_bg
+    nop [3]
+    jmp !osre full
+    set x, 0
+    jmp done
+full:
+    set x, 1
+done:
+    mov isr, x
+    push                ; 1 if the OSR was refilled
+stop:
+    jmp stop
+
+; Side-set wins over SET on the same pin
+.program t_side_prio
+.side_set 1 opt
+    set pins, 0 side 1
+stop:
+    jmp stop
+
+; A state machine reading its own output: 4 cycles later
+.program t_loopback
+    set pins, 1         ; cycle 0
+    in pins, 1          ; 1
+    in pins, 1          ; 2
+    in pins, 1          ; 3
+    in pins, 1          ; 4: sees it
+    push
+stop:
+    jmp stop
+
+; An RX FIFO word for the CPU's interrupt, at cycle 11
+.program t_cpu_irq
+    set x, 21 [9]       ; cycles 0-9
+    mov isr, x          ; 10
+    push                ; 11
+stop:
+    jmp stop
+
+; An instruction forced in while stalled on a WAIT, or a jump forced in
+.program t_force
+    wait 1 gpio 4       ; stalls until GPIO 4 is high
+public got:
+    mov isr, x
+    push
+stop:
+    jmp stop
+
+; Counts the state machine's cycles down in X, for forced instructions taking one
+.program t_count
+.wrap_target
+loop:
+    jmp x-- loop
+.wrap

@@ -1,0 +1,275 @@
+LocalTalk
+=========
+
+- Receive: pack 2 bytes in each PIO word instead of 1 (autopush at 16, the data in bits
+  31-16). The FIFO holds 8 words whatever they carry, so this halves the receive
+  interrupts, to one every 69 us on a busy pair, and doubles how late the interrupt can
+  run before the FIFO fills and the state machine stalls and loses the stream: from about
+  280 us to about 555 us. The markers stay whole words, and the low 16 bits of a data word
+  stay zero, so nothing mistakes data for a marker.
+
+  The cost: at a burst's end the program drops the unfinished word, up to 15 cells
+  instead of 7. Today those are the 1s after the closing flag. Inside AppleTalk only
+  promises 12 to 18 of them (the abort sequence), so with 12 the PIO would drop the end of
+  the closing flag, and the frame with it. Have the program push the partial word before
+  the end marker, which costs instructions and a cell count, or have the decoder close a
+  frame at a burst's end when its FCS checks.
+
+- Drop frames for other nodes early, as the Mac's SCC does in SDLC address search mode
+  (WR3 bit 2): the chip compares the first byte after the flag, the LLAP destination,
+  with WR6 and 0xFF, and drops the frame without an interrupt when neither matches. The
+  Engine checks the destination only once the whole frame is in and its FCS checks, after
+  the decoder has copied it all into an Skb. It could stop copying a data frame once the
+  destination byte is neither 255 nor in the answer set, and keep the Skb for the next
+  frame. It still needs the 3-byte header of every frame and the line's activity: the
+  claim, the duplicate check and its own dialogs watch other nodes' frames.
+
+- Control packets: the Engine delivers a received ENQ or ACK up (for the LToUDP bridge) in
+  a whole armed Skb, which a 3-byte packet holds until the client frees it. The Engine
+  could copy the 3 bytes into a small ring of control records and re-arm the Skb at once,
+  so a burst of ENQs never empties the armed queue. They are rare today: a Mac's claim
+  sends 20 in about a second.
+
+- The IFG waits (the quiet after an RTS to 255, the CTS timeout) run from the Engine's
+  poll. If USB's interrupts move to the Engine's core, they would delay the poll: make
+  these two timers then.
+
+- Answers send two flags (Encoder::ANSWER_FLAGS) to meet the IFG. If the Mac's SCC
+  misses our answers on the LC 475, try three: test_lt_engine then shows a CTS's IFG of
+  183 us, under the 200 us but with less room for the CPU.
+
+- The NAT rewrites addresses in DDP headers and NBP tuples only. AFP 2.2's server info
+  (FPGetSrvrInfo) carries a list of the server's addresses, an AppleTalk one among them,
+  which the client may use: maybe rewrite that too. It only matters when a Mac on the
+  cable serves AFP 2.2, and AppleTalk servers on 68k Macs speak AFP 2.1, so maybe never.
+
+- Maybe also option A, beside the NAT: the Mac keeps its own node ID on Wi-Fi, and the
+  box only moves packets across. Much less code, if the box can check the Mac's node ID
+  on Wi-Fi within the Mac's ENQs (about a second) often enough to avoid collisions,
+  which Wi-Fi's lossy, late multicast makes doubtful. Worth trying once the NAT works,
+  to compare.
+
+- Later, if memory allows: the NAT drops a frame for an address AARP doesn't know yet,
+  and sends a request for each such frame. It could hold the frame until the answer
+  comes, and send one request per address per second.
+
+- The NAT's route table (Routes) never ages a route out. A stale route only narrows the
+  choice of the cable's network number, but a router that goes away for good keeps its
+  ranges there until the next start.
+
+- ZoneList fetches the zone list each time the Wi-Fi network becomes ready, not when a
+  new route appears. A zone that comes up later on Wi-Fi stays out of the cable's
+  Chooser until the next start.
+
+- The Engine has no way to give up a node ID: claim(0, 0, 0) only stops claiming. After
+  CablePort stops, the Engine keeps answering ENQs for the box's ID until it restarts.
+  Harmless today; add a release if another client needs the ID free.
+
+- A quick stop and start of CablePort can print "the router" and then "no longer the
+  router" while the Engine claims the ID again, since routing() looks at the Engine's
+  node before the claim runs. Only the console flickers.
+
+- The NAT could take a few Ethernet addresses for its slots as soon as it knows the
+  network's range, before any Mac shows up on the cable, so a new Mac's slot is ready at
+  once instead of after 2 s of AARP probes.
+
+- The NAT keeps a slot until it stops, even when its Mac is gone. It could check each
+  slot's Mac now and then, with an AEP echo (every Mac answers on socket 4) or an LLAP
+  ENQ for its node ID (the Mac ACKs; needs the Engine to send one and hand the ACK up),
+  and free the slot, and its Ethernet address, when the Mac stops answering.
+
+- The NAT's frames from Ethernet to the cable hold Ethernet Skbs until the LocalTalk send
+  ends, so a Mac that doesn't answer slows every slot. A queue per slot, with a limit,
+  would keep one Mac from holding the others' buffers. Only matters with several Macs.
+
+- The NAT's server info filter (nat.h) is on from the start, and 'i' on the console turns
+  it off and on. Make it a setting in Menu > LocalTalk, on by default, beside the
+  EtherTalk mode. A Mac that reaches the server over IP (MacIP, one day) wants it off,
+  to use TCP.
+
+- EtherTalk: keep the cable's network number from one start to the next. A running Mac
+  doesn't follow a new number: it reports AppleTalk interrupted until the control panel
+  is opened and closed. Today Routes picks it at random at each start (boot, Wi-Fi or
+  the mode off and on), which is handy for testing that. Later: seed the pick from the
+  box's MAC, so the same box gets the same number on the same network.
+
+- EtherTalk mode keeps running through a Wi-Fi drop, and lets the AppleTalk broadcast
+  through the chip's filter again once Wi-Fi is back, in case the rejoin cleared it.
+  Check on the board that the Chooser still finds the servers after a drop (turn the
+  access point off and on). If the box rejoined another network, NetInfo, the
+  routes and the zones still hold the old one's until the mode or Wi-Fi is turned off
+  and on.
+
+Wi-Fi
+=====
+
+- Manual IP configuration in the UI (address, mask, router, DNS), as well as DHCP, kept
+  in the settings per network. Maybe a DHCP client ID setting too.
+
+- Wi-Fi and Bluetooth share the CYW43's radio. Bluetooth's pace (bt.h) is now fast
+  while Wi-Fi is off, balanced, or slow with Favor Wifi. What is left: speed it up
+  while Wi-Fi is on but idle, too. The catch is that broadcasts and multicasts (ARP,
+  AARP, NBP) arrive unannounced and nobody sends them again: at 7.5 ms intervals the
+  box missed most of them, and the Chooser found no server. So "idle" can't mean the
+  box may stop listening.
+
+- Slow Bluetooth's pace by itself, as Favor Wifi does, while the network settles: while
+  Wi-Fi scans, joins or waits for DHCP, and until the network mode is ready (EtherTalk:
+  NetInfo ready, with its node number; LToUDP: the bridge running, or failed to open).
+  Then back to the setting's pace. A join on the lab AP took 78 s: two attempts failed
+  just before a mouse connected, then the scan missed the network and the box waited
+  for the next scan (retry_later() in wifi_pico.cpp: 10 s more at each try, up to
+  30 s). main.cpp's RadioPace would pick the pace from these too. Boot is the worst
+  case: the first scan runs while Bluetooth comes up and reconnects its devices.
+  Give it a maximum settle time, maybe 5 to 10 s from the start of each unsettled
+  period, after which the setting's pace comes back even if the network never settles
+  (the access point down). The keyboard must still come up early at boot, for Shift to
+  turn extensions off: the pace only sets how often a connected device talks (a held
+  key still gets through within 50 ms), not how fast it reconnects, but check on the
+  board that the boot's "HID: opened" times don't move.
+
+- A scan may stay "running" for good. The CYW43 driver marks a scan done only when the
+  chip reports it complete (cyw43_ctrl.c, ESCAN_RESULT status 0); any other final
+  status, such as an abort when a join starts during the scan, leaves
+  cyw43_wifi_scan_active() true until cyw43_init(). Turning Wi-Fi off and on doesn't
+  clear it, so the box would never scan again. Not seen yet, and not proven that
+  this chip ends a scan that way. If it shows up ("scanning, with the scan already
+  running", then no "scan done"), detect it with a timeout on the scan and reset the
+  chip.
+
+- The LE reconnect scan listens 30 ms every 1.28 s. Check that the RAPOO keyboard,
+  which advertises briefly when a key is pressed, comes back quickly with Wi-Fi on:
+  when it didn't, the box had run out of connections, not of listening time.
+  BTstack's 30 ms every 60 ms takes half the radio from Wi-Fi whenever a remembered
+  LE device is away, a sleeping keyboard included: the access point then failed about
+  9 frames for each one it got through.
+
+- The Magic Mouse 2 asks for sniff mode on its own, every 11.25 ms, under the pace's
+  15 ms with Wi-Fi on. During a file copy, the access point then failed about 1 frame
+  in 5 delivered, against 1 in 18 with an LE mouse at 15 to 30 ms. The box leaves a
+  link the device put in sniff mode as it is: taking the mouse out of sniff mode to
+  ask for the pace's interval stalled it while it was being set up. If the cost
+  matters, maybe a later try once the device is set up, or a link policy that keeps
+  the device from choosing.
+
+UI
+==
+
+- ListPage: let a subclass keep the mark column on some rows only. The Bluetooth list's
+  dots shift "Turn off", "Pair new..." and "Back" right too, which looks odd. For the
+  UI's redesign.
+
+- ListPage: let a subclass keep lines above the list, outside the selectable region, for
+  a status line (the Wifi page's state, for one) instead of an item that does little.
+  Rework the Wifi pages with it.
+
+- Rework Wifi setup. Menu > Wifi > Setup gets the country, moved from the Wifi page,
+  beside Networks (scan and pick one) and Saved, and a new "IP: DHCP" or "IP: Manual"
+  item. Selecting it chooses between DHCP and Manual; Manual then opens an editor page
+  for the address, the netmask, the gateway and the DNS server, kept in the settings.
+  DHCP may get an option too: the client ID the box sends (DHCP option 61).
+  The first-time flow stays: no country yet, Setup asks for one first.
+  For it, EditPage takes a filter for the characters its wheel offers: All (today's, the
+  default), Numeric, or Numeric and dot, which the address fields use. Later, maybe:
+  the address and the mask on one line, where three digits move on to the next part.
+
+- EditPage: make it clearer what is in the text and what is only the wheel's choice. For
+  one, blink the character under the cursor too (but not while the wheel turns), so it
+  doesn't read as part of the text. The page needs a general pass.
+
+- EditPage: while one is up, send it the keys of the USB and Bluetooth keyboards instead
+  of the Mac, so that a key or an SSID can be typed on a real keyboard.
+
+- The git commit ID in the UI (the Info page, next to the version), and in the boot
+  banner on the console, so that a board shows which build it runs. The build can take
+  it from git describe, with a mark when the tree had changes.
+
+Console
+=======
+
+- The console's keys: they grew one per test ('i', 't', 'u', 'r', 'R', '!', '1'-'3' for
+  the log levels, and more). Replace them with the console menu (the menu system shared
+  with the screen and a web UI), and keep the log levels per subsystem in the settings.
+
+- The log's printer prints with printf(), which can block the loop when the USB host
+  reads slowly. Give Printer::room() the CDC port's free space
+  (tud_cdc_write_available()), so that a line waits in the ring instead.
+
+- The log's ring (Tdl::SharedRing) takes a spinlock, with interrupts masked, to reserve
+  a record; the copy runs without it. Producers could reserve without a lock, by
+  compare-and-swap on the tail, if the lock ever shows up in a profile.
+
+ADB
+===
+
+- Maybe: keep each ADB device's address and handler (register 3) across a reboot
+  (Settings > Reboot, 'R' on the console, a panic). They are what matters: the Mac set
+  them, and it polls and decodes by them. The keyboard's register 2 (the LEDs) could
+  come along, but it matters much less. Put them in a small block with a
+  checksum at a known place in RAM, which the boot doesn't clear (the SDK's
+  uninitialized RAM section), and have the devices start from it when the checksum
+  holds. Then the Mac wouldn't notice the reboot. Not decided: the README's warning
+  (ADB is not hotplug) may be enough.
+
+Docs
+====
+
+- The user docs must explain the Wifi menu's radio settings, and what they trade:
+  - Country: which channels the box may use. With Worldwide, the default until one
+    is chosen, the box may only listen on channels 12 and 13, so it finds an access
+    point there slowly, or not at all. Setup asks for the country first.
+  - Favor Wifi: Bluetooth keyboards and mice talk to the box every 30 to 50 ms
+    instead of 15 to 30 ms, so the mouse moves in steps, and Wi-Fi keeps a little
+    more of the radio. With Wi-Fi off, Bluetooth goes fast on its own.
+  - It may or may not work for Classic (older) Bluetooth devices: they can pick how
+    often they talk themselves, and the box can only ask. A Magic Mouse 2, for one,
+    picks every 11.25 ms: smoother than an LE mouse, and it costs Wi-Fi more.
+  - Wi-Fi and Bluetooth share one radio: a box that uses only one of them should
+    turn the other off. With Bluetooth off, Wi-Fi gets the whole radio.
+
+- The user docs, when we write them, must warn about Wi-Fi range: the Pico 2 W's small
+  PCB antenna has little margin. Away from the access point (on a bench at the Mac,
+  through walls), the box's frames reach the access point only just above the noise,
+  and the box's orientation or a person nearby decides whether the link works. Then
+  file sharing stalls: a lost answer costs the Mac about 1.5 s per ATP retry. Advise
+  placing the box with a clear line to the access point, or an access point or mesh
+  node near the Macs.
+
+Display
+=======
+
+- The display's refresh blocks the loop while I2C sends: about 23 ms for a whole frame at
+  400 kHz. Send it with DMA, so that the loop goes on. What it takes:
+  - The I2C block takes a 16-bit word per byte (IC_DATA_CMD: the byte, plus the STOP and
+    RESTART bits), so DMA writes words, not the frame's bytes. Copy the frame into a
+    word buffer (2 KB for 128x64) when the refresh starts. The copy also lets the pages
+    draw the next frame during the transfer.
+  - The SH1106 has no addressing mode that wraps from page to page: each page is its own
+    transaction, after the commands that set the page and the column. Chain them from
+    the DMA's completion, by interrupt or from the poll.
+  - The INA226 (U6) shares the bus: its reads wait for the transfer to end, so the bus
+    needs an owner.
+  - A NACK aborts the transfer (TX_ABRT): check for it when the DMA ends, and give up
+    or retry the frame.
+  The Pico SDK has the I2C's DREQ but no DMA write helper.
+
+  TDL's I2C (tdl_i2c.h) only has blocking calls today, so it needs an asynchronous API
+  first. The idea: the caller hands TDL's I2C engine a small script, a sequence of I2C
+  operations (the writes and reads of one or more transactions, such as a page's
+  commands and then its data), and the engine runs it on its own. The caller learns
+  that it finished, and how, from an interrupt or an async event (to be decided), or by
+  polling. The API doesn't say how: DMA, an interrupt per FIFO's worth, or the poll
+  loop are each the backend's choice, and the Linux and sim backends may just run the
+  script at once. The engine runs the scripts from a queue, one after the other. A
+  script owns the bus for its whole run, but it may hold "yield" operations, at the
+  points where it's safe to let another script on the bus. A yield sends the script to
+  the end of the queue, and it goes on from there when its turn comes. On the Pico,
+  the engine runs on the I2C block's completion interrupts. The INA226's reads become
+  scripts too. Still to think through: how a script reports an abort part way.
+
+  Today's blocking calls take no lock: nothing keeps two cores, or the loop and an
+  interrupt, from using the bus at once (don't count on the Pico SDK's locking). The
+  queue of scripts would be the one way onto the bus.
+
+- Try 1 MHz on the boards' displays too (out of the SSD1306's and SH1106's specs, so it
+  needs checking on each).

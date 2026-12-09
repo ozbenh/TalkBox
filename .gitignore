@@ -1,0 +1,13 @@
+sw/build
+sw/sim/build
+sw/libs/TinyDevLib/tests/build
+\#*
+.#*
+*.swp
+*~
+sw/tools/fontconvert/fontconvert
+*.o
+hw/talkbox.pdf
+*.kicad_prl
+*.vcd
+__pycache__/

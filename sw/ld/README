@@ -1,0 +1,7 @@
+To run critical code from RAM (to avoid flash latencies and enable
+core 1 to run in "flash safe" mode), we override fragments of the
+Pico SDK's linker scripts. 
+
+These two files are copies of the SDK's (pico_standard_link/
+script_include, SDK 2.3.1) with patterns added: compare them after an
+SDK update.

@@ -1,0 +1,24 @@
+; LocalTalk send (tx.cpp): shifts out samples the CPU prepared, half
+; a bit cell each. One state machine for both pairs. 2 instructions.
+; PIO version 0. docs/localtalk.md describes the waveforms, with
+; diagrams.
+;
+; A word is 10 samples of 3 bits, the first in bits 2-0: the data
+; (LT_TXD), then pair A's driver enable, then pair B's. Pins: out_base =
+; LT_TXD, 3 of them in a row. The program drives a pad only once
+; Tx::give_pads() gives it to the block.
+;
+; Clock: 8 cycles a bit, so 4 a sample. The OSR shifts right, threshold
+; 30, no autopull. X: 0, which the CPU sets before starting: with the
+; FIFO empty, PULL takes it, so all three pins go low and stay low: both
+; drivers off if the CPU stops feeding.
+;
+; To start at once when idle, rather than at the end of the 10 samples
+; of zeros it is in: restart the state machine, which leaves the OSR
+; empty (RP2350 datasheet: "OSR to 32, nothing left to shift").
+
+.program lt_tx
+.wrap_target
+    pull ifempty noblock
+    out pins, 3         [2]
+.wrap

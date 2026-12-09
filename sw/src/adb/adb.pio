@@ -1,0 +1,90 @@
+; The ADB line, for the line driver (adb_line_pio.h): three programs in one PIO block, using
+; all its 32 instructions. rx measures each level of the line, tx sends a reply after the next
+; stop bit and watches for collisions, srq holds the stop bit low for a service request.
+; docs/adb_protocol.md describes how the line driver and the engine use them, with diagrams.
+; PIO version 0.
+
+; adb_rx measures the length of each level of the ADB line, and pushes one word per level.
+; Pins: in_base = jmp_pin = ADB_RX (it reads the line, 1 = high).
+; Clock: 2 MHz, 0.5 us a cycle. A counting turn takes 2 cycles, 1 us.
+; OSR holds the limit for lows: 511 us, or 65535 us during a reset. The line driver sets it.
+; Y holds the limit for highs: 511 us during a transaction, ffffffff (no limit) while idle.
+; The engine sets it to 511 with a forced "mov y, osr" at the first "still low" of a low (an
+; attention, or a reset); the program removes the limit itself, when a high outlasts it.
+; Y's bit 0 is always 1.
+; ISR shifts left, no autopush. FIFO joined: 8 words. The state machine starts at "top".
+; Word pushed: bit 31 = the level counted (1 = high), bits 30-0 = X's low 31 bits. A level
+; that ended leaves the turns it didn't count in X. A level that outlasts its limit gives
+; X = ffffffff, a "still" word, and is counted again from the top.
+.program adb_rx
+hstart:
+    mov x, y            ; load the limit for a high
+    in y, 1             ; shift a 1 into the ISR, Y's bit 0, to mark the word as a high's
+high:
+    jmp pin more        ; keep counting while the line is high
+    jmp report          ; report the high, as the line has fallen
+more:
+    jmp x-- high        ; count 1 us, and loop until X runs out
+    mov y, ~null        ; remove the limit for highs, as this one outlasted it
+.wrap_target
+report:
+    in x, 31            ; shift X's low 31 bits into the ISR, below the level's bit
+    push noblock        ; push the word, or drop it if the FIFO is full, and clear the ISR
+public top:
+    jmp pin hstart      ; go count a high if the line is high
+    mov x, osr          ; load the limit for a low
+low:
+    jmp pin report      ; report the low if the line has risen
+    jmp x-- low         ; count 1 us, and loop until X runs out
+.wrap                   ; go report "still low", with X = ffffffff
+
+; adb_tx sends a reply after the next stop bit, watching for collisions.
+; Pins: set_base = ADB_TX (1 = the transistor pulls the line low), an output.
+;       in_base = jmp_pin = ADB_RX, to watch the line.
+; Clock: 1 MHz, 1 us a cycle. OSR shifts left (MSB first), autopull at 32. ISR autopush at 32.
+; To arm it, the line driver writes into its TX FIFO, then sets IRQ flag 0:
+;   word 0: [31:16] T, Tlt = 2T + 4 us from when the stop bit's rise is seen
+;           [15:0]  N - 1, N = number of bits to send
+;   words 1-3: the bits, MSB first: start bit 1, the data, stop bit 0 (N <= 66)
+; Result, pushed to its RX FIFO: ffffffff = all sent; otherwise a collision during
+;   bit k = N - 1 - Y (k = 0: during Tlt, nothing sent).
+; After a collision, data words may be left in the TX FIFO: tx waits on IRQ flag 0, so it
+; can't take them for word 0. The line driver then cancels it, which empties the FIFO.
+.program adb_tx
+.wrap_target
+    wait 1 irq 0        ; wait for the line driver to arm a reply, and clear the flag
+    pull block          ; take word 0
+    out x, 16           ; load T into X
+    out y, 16           ; load N - 1 into Y, the bits left after the one being sent
+    wait 0 pin 0        ; wait for the stop bit's fall (go on at once if the line is low)
+    wait 1 pin 0        ; wait for its rise, which an SRQ delays; Tlt starts now
+watch:
+    jmp pin ok          ; go on if the line is still high
+    jmp report          ; report a collision, as someone else pulled the line low
+ok:
+    jmp x-- watch       ; watch 2 us more, until X runs out
+    out x, 1            ; take the next bit into X (autopull brings the next word)
+    set pins, 1 [31]    ; pull the line low, and hold it 32 us
+    jmp !x bit0         ; go make the low longer if the bit is a 0
+    set x, 28           ; a 1: set its high's watch to 29 turns
+    jmp release         ; release the line 35 us after its fall
+bit0:
+    set x, 13 [31]      ; a 0: set its high's watch to 14 turns, and hold the low 32 us more
+release:
+    set pins, 0 [4]     ; release the line, and give it 5 us to rise before watching it
+    jmp y-- watch       ; watch this bit's high if bits are left, counting it off
+report:
+    in y, 32            ; push Y as the result (ffffffff if all were sent, else the bits left)
+.wrap                   ; go back to wait for the next reply
+
+; adb_srq holds the stop bit low, for a service request.
+; Pins: set_base = ADB_TX (1 = the transistor pulls the line low), an output.
+;       in_base = ADB_RX, to watch the line.
+; Clock: the system clock.
+; The line driver enables it before the stop bit, and ends the SRQ by disabling it, forcing
+; "set pins, 0" and a jump to its start.
+.program adb_srq
+.wrap_target
+    wait 0 pin 0        ; wait for the stop bit's fall; then, as we hold the line low, go on
+    set pins, 1         ; pull the line low, and keep pulling it
+.wrap

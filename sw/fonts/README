@@ -1,0 +1,15 @@
+Bitmap fonts for the display, in Adafruit GFX format (GFXfont): the
+titles' font, and the text fonts, one of them chosen in Settings
+(src/ui.cpp). Each comes with its own licence, in its folder.
+
+  PixelFonts/pixelfont_13x7_semibold.h   mcer12's PixelFonts
+  PixelFonts/pixelfont_9x5_thin.h        (github.com/mcer12/PixelFonts), MIT
+                                         (PixelFonts/LICENSE); the first is
+                                         the titles' font
+
+  mufonts/muMatrix8ptRegular.h    muwerk's mufonts (github.com/muwerk/mufonts),
+                                  MIT (mufonts/LICENSE)
+  misc-fixed/misc_fixed_5x7.h,    X11's misc-fixed 5x7 and 6x10
+  misc_fixed_6x10.h               (font-misc-misc 1.1.3), public domain
+                                  (misc-fixed/COPYING); converted from BDF
+                                  with Adafruit's fontconvert

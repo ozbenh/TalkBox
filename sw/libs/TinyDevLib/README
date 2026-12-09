@@ -1,0 +1,70 @@
+TinyDevLib
+
+This is a small C++ (ugh... at least no RTTI and no exceptions) library
+originally because I wanted to re-implement yet-another small lib for
+dealing with various OLED/LCD displays on the Pi Pico for fun and no
+profit. Some of the code is shamelessly "inspired" from Adafruit
+implementations, though not nearly as complete, but in a form that I
+find easier/simpler to consume in my little C/C++ projects.
+
+It grew a bit from there...
+
+Still mostly focused on the original goal, with *simple* lightweight
+abstractions for gpio, i2c, spi and some displays with implementations
+for Pi Pico and unfinished for Linux (RPi typically).
+
+It also has a "sim" backend to run on your "normal" computer: the same
+firmware, with SDL standing in for the display and its buttons, the
+chip's cores as threads, and everything else (the chip's pins, its PIO,
+its timers, and whatever hardware is wired to it) simulated on a "board"
+of nets and behavioural models, in simulated time. It's useful for
+debugging, notably the UI, and for testing code against models of the
+hardware around it. See SIM.md.
+
+Things that could be added are:
+
+ - More extensive GPIO config abstraction
+
+ - Some name based discovery/init of SPI/i2c busses, currently this mostly
+   relies on platform specific code in the caller to setup the bus before
+   instantiating the TDL wrapper classes
+
+ - Better time stuff
+
+ - Deferred deletion: an object hands itself to a queue, to be deleted
+   later by a poller, rather than deleting itself in the middle of its
+   own code (as a page does when it pops itself). Worth having if
+   self-deleting objects get too complicated.
+
+ - Per-page flags for list pages, as a bitmap to keep them small: ignore
+   some of the events set with ListPage::set_events() (say, no back on
+   the X button), stay when the display is blanked rather than going
+   back... Today the events are the same for all list pages, and staying
+   on blank means overriding blanked().
+
+ - A persistent store ? Thinking of a key/value store that would use the
+   flash on the pico and a config file on Linux...
+
+ - Tighten the generated code further (damn C++, I should have just done
+   C macros :-)
+
+ - A RPi backend with direct HW access for speed ? (yuck ... but it could
+   be done easily using the bcm2835 lib for example)
+
+ - A UART abstraction, to stop using stdio directly. The first
+   implementation wraps stdio: mostly inline wrappers around the SDK's
+   stdio on the Pico, and on SIM the terminal (unbuffered, no echo, as
+   in TalkBox's sim_init.cpp) with its timeouts in simulated time.
+
+ - Idle waiting in a PollLoop (itself or a subclass): sleep with WFE when
+   nothing needs attention, woken by an interrupt or by SEV from the other
+   core when it queues something, rather than spinning. Watch the
+   interrupt latency it adds when deadline code (LocalTalk, ADB) shares
+   the core.
+
+ - A doc ? Yeah that would be nice wouldn't it ?
+
+This is NOT an OS and will never grow a RT scheduler... famouse last words :)
+
+Also I suck at C++... be warned.
+

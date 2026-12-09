@@ -1,0 +1,8 @@
+# USB trident, shown under the keyboard or mouse it connects.
+........XX....
+.....XXXXX.X..
+.X..X......XX.
+XXXXXXXXXXXXXX
+.X....X....XX.
+.......XXX.X..
+........XX....

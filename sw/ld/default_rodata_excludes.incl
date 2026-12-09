@@ -1,0 +1,15 @@
+/* TalkBox: the SDK's flash constants, less what is left to the SDK's
+ * RAM section (see ld/README): TinyDevLib's, core 1's ADB and LocalTalk code's,
+ * those of what it calls in the SDK, and TinyUSB's and PIO-USB's
+ */
+*(EXCLUDE_FILE(*libgcc.a: *libm.a: *TinyDevLib/*.o
+	       *src/adb/adb_line_pio.cpp.o *src/adb/adb_engine.cpp.o
+	       *src/adb/adb_device.cpp.o *src/adb/adb_keyboard.cpp.o *src/adb/adb_mouse.cpp.o
+	       *src/core1.cpp.o
+	       *src/net/localtalk/rx.cpp.o *src/net/localtalk/tx.cpp.o
+	       *src/net/localtalk/frame.cpp.o *src/net/localtalk/engine.cpp.o
+	       *src/net/skb.cpp.o
+	       *src/core1_guard.cpp.o
+	       *tinyusb/src/*.o *Pico-PIO-USB/src/*.o
+	       *hardware_timer/timer.c.o *hardware_pio/pio.c.o *hardware_gpio/gpio.c.o
+	       *pico_rand/rand.c.o *pico_bootrom/bootrom.c.o) .rodata*)

@@ -1,0 +1,54 @@
+Mouser Part Number,Mfr Part Number,Manufacturer,Quantity,Description,Customer Part Number,Alternatives
+490-MD-40SM,MD-40SM,Same Sky (CUI),2,"Mini-DIN-4 socket, right angle, shielded, through hole (LCSC C6224745)",J1 J2,"Kycon KMDGX-4S-BS: same footprint; its drawing numbers the pins 3, 5, 6, 8 for our 1, 2, 3, 4"
+,1206W4F100LT5E,UNI-ROYAL,1,"Resistor 0.1 ohm, 1206, 1/4 W, 1 %, thick film (current shunt, LCSC C25334)",R38,"FOJAN FRM121WFR100TM (LCSC C7467250): alloy current sense resistor, +/-50 ppm/C instead of 800, 1 W, same footprint"
+855-M20-9990246,M20-9990246,Harwin,3,"Pin header, 2 way; DNF (not fitted at assembly)",J13 JP1 J10,
+652-MF-MSMF075/24-2,MF-MSMF075/24-2,Bourns,1,"Resettable fuse, 750 mA hold, 24 V, 1812 (LCSC C208467)",F1,
+,B5819W SL,JSCJ,1,"Schottky diode, 1 A, 40 V, SOD-123 (LCSC C8598; B5819W is the generic type)",D1,
+,RVT1E220M0505,Honor,1,"Capacitor 22 uF 25 V aluminium electrolytic, SMD 5 x 5.4 mm, 105 C (LCSC C15848)",C1,
+603-CC0805KRX7R9BB104,CC0805KRX7R9BB104,Yageo,4,"Capacitor 100 nF ceramic, X7R, 50 V, 0805 (LCSC C49678)",C2 C10 C3 C4,
+595-TPS2116DRLR,TPS2116DRLR,Texas Instruments,1,"Power mux, 2 inputs, 2.5 A, priority switchover, SOT-583",U5,
+,0805W8F3002T5E,UNI-ROYAL,2,"Resistor 30 k, 0805, 1 %, thick film (LCSC C17621)",R31 R37,
+,0805W8F1002T5E,UNI-ROYAL,3,"Resistor 10 k, 0805, 1 %, thick film (LCSC C17414)",R32 R33 R1,
+187-CL21B105KBFNNNE,CL21B105KBFNNNE,Samsung,2,"Capacitor 1 uF ceramic, X7R, 50 V, 0805 (LCSC C28323)",C8 C9,Yageo CC0805KKX7R9BB105 (LCSC C91185): same size and ratings
+187-CL31A106KBHNNNE,CL31A106KBHNNNE,Samsung,4,"Capacitor 10 uF ceramic, X5R, 50 V, 1206 (LCSC C13585; X5R: rated to 85 C)",C5 C7 C13 C12,
+595-TPS2051CDBVR,TPS2051CDBVR,Texas Instruments,1,"Power switch, 0.5 A, current limit, output discharge, SOT-23-5 (LCSC C129581)",U4,
+,OVZ121M1DTR-0606,Lelon,1,"Capacitor 120 uF 20 V polymer aluminium, 25 mOhm ESR, SMD 6.3 x 5.9 mm, on pads that also take an 8 x 6.9 mm one (LCSC C371973)",C6,"Panasonic 20SVPF120M (LCSC C186713): same size and ratings (120 uF 20 V, 25 mOhm); Panasonic 16SVPC120M (LCSC C347569): 120 uF 16 V, 27 mOhm, 8 x 6.9 mm: fits the same pads"
+,B5819W SL,JSCJ,1,"Schottky diode, 1 A, 40 V, SOD-123 (LCSC C8598; B5819W is the generic type); DNF (not fitted at assembly)",D3,
+,0805W8F4701T5E,UNI-ROYAL,6,"Resistor 4.7 k, 0805, 1 %, thick film",R7 R2 R3 R34 R8 R5,
+512-BSS138,BSS138,onsemi,4,"N-channel FET, SOT-23 (LCSC C7420339: hongjiacheng's BSS138, JLCPCB preferred)",Q1 Q2 Q3 Q4,"hongjiacheng BSS138 (LCSC C7420339): the part JLCPCB fits: same pins, 50 V, threshold 1.6 V at most, 3 ohm at 4.5 V; onsemi BSS138 (LCSC C52895): the part itself at LCSC (JLCPCB extended)"
+,"PESD5V0L1UA,115",Nexperia,2,"ESD protection diode, unidirectional, 5 V, 25 pF, SOD-323 (LCSC C552555)",D2 D9,"Nexperia PESD5V0U1UA,115 (LCSC C139614): same pins and footprint, 2 pF, but 9 kV contact instead of 26 kV"
+771-BAT54J115,"BAT54J,115",Nexperia,1,"Schottky diode, 30 V 200 mA, SOD-323F (LCSC C130415)",D4,
+855-M20-9990246,M20-9990246,Harwin,1,"Pin header, 2 way",J6,
+688-SKRTLAE010,SKRTLAE010,Alps Alpine,1,"Push button, side push, SMD 4.5 x 3.4 mm, mounting tabs (LCSC C110293)",SW1,
+653-B3F-3152,B3F-3152,Omron,1,"Push button, 6 mm, side push, projected plunger, through hole (LCSC C231320); DNF (not fitted at assembly)",SW3,
+,"PESD12VS1UJ,115",Nexperia,3,"ESD protection diode, unidirectional, 12 V, SOD-323F (LCSC C552448)",D7 D8 D10,"Nexperia PESD12VS1UA,115 (LCSC C131084): same ratings and pins, SOD-323, fits the SOD-323F pads"
+358-SC1633,SC1633,Raspberry Pi,1,Raspberry Pi Pico 2 W,U1,
+,0805W8F1003T5E,UNI-ROYAL,1,"Resistor 100 k, 0805, 1 %, thick film (LCSC C149504)",R35,
+,0805W8F6802T5E,UNI-ROYAL,1,"Resistor 68 k, 0805, 1 %, thick film (LCSC C17801)",R36,
+595-INA226AIDGSR,INA226AIDGSR,Texas Instruments,1,"Current and power monitor, I2C, 16 bit, VSSOP-10 (LCSC C49851); DNF (not fitted at assembly)",U6,
+603-CC0805KRX7R9BB104,CC0805KRX7R9BB104,Yageo,1,"Capacitor 100 nF ceramic, X7R, 50 V, 0805 (LCSC C49678); DNF (not fitted at assembly)",C11,
+595-SN65HVD12DR,SN65HVD12DR,Texas Instruments,2,"RS-485 transceiver, SOIC-8 (LCSC C58890)",U2 U3,
+,1206W4F1200T5E,UNI-ROYAL,2,"Resistor 120 ohm, 1206, 1/4 W, 1 %, thick film (terminators)",R6 R9,
+,SMXS-02K-TP,SM Switch,1,"DIP switch, 2 way, SMD 2.54 mm, carries 100 mA (LCSC C5439761)",SW2,
+,1206W4F100JT5E,UNI-ROYAL,4,"Resistor 10 ohm, 1206, 1/4 W, 1 %, thick film (LocalTalk series; LCSC C17903)",R27 R28 R29 R30,
+,PSM712-LF-T7,ProTek Devices,2,"TVS array, 2 lines, -7 V / +12 V, 600 W, SOT-23 (LCSC C32677)",D5 D6,"Bourns CDSOT23-SM712 (LCSC C404012): same pins and SOT-23 footprint, 400 W; Semtech SM712.TCT (LCSC C12067): same pins and SOT-23 footprint"
+571-5749267-1,5749267-1,TE Connectivity,1,"Mini-DIN-8 socket, right angle, shielded, through hole (LCSC C6456814)",J3,Kycon KMDGX-8S-BS: same footprint
+,DS1095-BNR0,Connfly,2,"USB-A receptacle, right angle, through hole, 1.5 A, shell tabs through the board (LCSC C19944601)",J9 J14,Molex 67643-0910 (LCSC C2798029): needs its own footprint
+,0805W8F220JT5E,UNI-ROYAL,4,"Resistor 22 ohm, 0805, 1 %, thick film (USB series; LCSC C17561)",R20 R21 R12 R13,
+,0805W8F8201T5E,UNI-ROYAL,4,"Resistor 8.2 k, 0805, 1 %, thick film (USB host pull-downs; with a known A3/A4 Pico, 15 k: UNI-ROYAL 0805W8F1502T5E, LCSC C17475)",R22 R23 R39 R40,"UNI-ROYAL 0805W8F1502T5E (LCSC C17475): 15 k, only with a Pico known to be RP2350 A3 or A4"
+511-USBLC6-2SC6,USBLC6-2SC6,STMicroelectronics,2,"ESD protection, 2 data lines and VBUS, 2.5 pF typ., SOT-23-6 (LCSC C7519)",U7 U8,
+855-M20-9980246,M20-9980246,Harwin,1,"Pin header, 2 x 2 way",J4,
+855-M20-9990346,M20-9990346,Harwin,2,"Pin header, 3 way; DNF (not fitted at assembly)",J5 J11,
+855-M20-9990846,M20-9990846,Harwin,1,"Pin header, 8 way",J8,
+,0805W8F4701T5E,UNI-ROYAL,2,"Resistor 4.7 k, 0805, 1 %, thick film; DNF (not fitted at assembly)",R18 R19,
+,0805W8F3300T5E,UNI-ROYAL,2,"Resistor 330 ohm, 0805, 1 %, thick film (lines of J4; a wire link in its place for a direct line)",R10 R11,
+855-M20-7822046,M20-7822046,Harwin,2,"Socket strip, 20 way",sockets for U1,
+855-M7582-05,M7582-05,Harwin,1,"Jumper cap, 2.54 mm",cap for JP1,
+689-TN0702N3-G,TN0702N3-G,Microchip,4,"N-channel FET, TO-92, gate threshold 1.0 V at most",Q1 to Q4 on a breadboard,"Diodes Incorporated ZVNL110A: not tried, check its gate threshold"
+603-MFR-25FBF52-4K7,MFR-25FBF52-4K7,Yageo,5,"Resistor 4.7 k, 1/4 W, 1 %, metal film",R2 R5 R7 R8 R34 on a breadboard,
+603-MFR-25FBF52-8K2,MFR-25FBF52-8K2,Yageo,2,"Resistor 8.2 k, 1/4 W, 1 %, metal film",R22 R23 on a breadboard,
+603-MFR-25FBF52-15K,MFR-25FBF52-15K,Yageo,2,"Resistor 15 k, 1/4 W, 1 %, metal film","R22 R23 to try, on a breadboard",
+621-1N5819-T,1N5819-T,Diodes Incorporated,3,"Schottky diode, 1 A, 40 V, DO-41",D1 D3 D4 on a breadboard,
+595-SN65HVD12P,SN65HVD12P,Texas Instruments,2,"RS-485 transceiver, DIP-8 (same pins as the SOIC-8)",U2 U3 on a breadboard,
+490-MD-40,MD-40,Same Sky (CUI),4,"Mini-DIN-4 plug, cable mount",ADB cable plugs,
+490-MD-80,MD-80,Same Sky (CUI),2,"Mini-DIN-8 plug, cable mount",serial cable plugs,

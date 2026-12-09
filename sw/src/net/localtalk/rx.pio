@@ -1,0 +1,67 @@
+; LocalTalk receive (rx.cpp): the line's level at 3/4 of each FM0 bit
+; cell, 8 cells a word, with a marker word at each start and end of
+; activity on the line. One state machine per pair. 12 instructions.
+; PIO version 0. docs/localtalk.md describes FM0, the missing clock and
+; this program, with diagrams.
+;
+; FM0: the line changes at the boundary of every bit cell; a 0 has one
+; more change in the middle of the cell, a 1 none. The level means
+; nothing, only the changes do: from 3/4 of a cell to 3/4 of the next
+; there is one change for a 1 (the two levels differ), two for a 0 (they
+; are the same). The CPU compares them (rx.cpp); before the first
+; cell the level was high.
+;
+; Pins: in_base = jmp_pin = the receiver's output (1 = high). The line
+;   idles high (the receiver's fail-safe level, no driver on the pair).
+; Clock: 32 cycles a bit (7.3728 MHz at 230.4 kbit/s).
+; Y: 1, which the CPU sets before starting (pio_encode_set(pio_y, 1)).
+; ISR shifts right, autopush at 8: a data word is 8 cells' levels in
+;   31-24, the first to arrive in bit 24 (LocalTalk sends bytes LSB
+;   first), bits 23-0 zero. Activity starts: 00000001. The line is quiet
+;   again (no change for about 1.5 cells, a missing clock): ffffffff; the
+;   program drops the cells of an unfinished byte (at the end of a frame
+;   they are the trailing ones). FIFO joined: 8 words.
+; The program shifts each marker in as 32 bits at once, from Y (1) or
+;   from X (the count of a wait that ran out, which leaves it at
+;   ffffffff): the marker replaces all of the ISR and, with the shift
+;   count then at 32, the autopush pushes it, which leaves the ISR and its
+;   count at zero. Like a data word, a
+;   marker waits for room in the FIFO.
+;
+; Each cell: from the change at its boundary, wait 3/4 of the cell and
+; take the level. Then wait for the next boundary's change, which goes
+; the other way from the level now, for at most about 3/4 of a cell
+; more: a loop for each way, X counting either down. Every boundary
+; resynchronises, so the sender's rate need not match closely. The
+; wait for a fall is before the wrap's target: it runs out into quiet,
+; as the wait for a rise does by the wrap. The program takes the first
+; change after quiet for a boundary; if it was a 0's mid-cell change, the
+; next 1 puts things right (a flag has six).
+;
+; Timing, in cycles from a boundary's change: the program sees it 0 to 2
+; cycles later (a loop of 2), and 1 more for a fall (a jump); it takes
+; the level at 22 to 24 after a rise, 23 to 25 after a fall (23 to 24 in
+; the first cell); the next boundary is due at 32; the program gives up
+; at about 48 (its last look at 46 to 49).
+
+.program lt_rx
+fall_loop:              ; the line is high: wait for the next boundary
+    jmp pin fall_high   ; still high
+    jmp cell            ; fallen: a boundary
+fall_high:
+    jmp x-- fall_loop   ; (leaves X at ffffffff when it runs out)
+.wrap_target
+quiet:                  ; no change for too long: the line is quiet (X = ffffffff)
+    in x, 32            ; the end marker, ffffffff (drops a partial byte)
+public idle:
+    wait 1 pin 0        ; the line high (idle)...
+    wait 0 pin 0        ; ...then a change: activity starts
+    in y, 32            ; the start marker, 00000001
+cell:                   ; a boundary (the jump lands 1-3 cycles late, 0-2 for a rise)
+    set x, 11 [20]      ; to 3/4 of the cell; the count for the wait after
+    in pins, 1          ; the level there
+    jmp pin fall_loop   ; high: the next boundary is a fall
+rise_loop:              ; the line is low: wait for the next boundary
+    jmp pin cell        ; risen: a boundary
+    jmp x-- rise_loop   ; (leaves X at ffffffff when it runs out)
+.wrap                   ; about 1.5 cells without a change: quiet

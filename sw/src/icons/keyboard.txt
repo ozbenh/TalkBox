@@ -1,0 +1,14 @@
+# A keyboard. X is a lit pixel, . is left alone.
+XXXXXXXXXXXXXXXXXXXXXXXXX
+X.......................X
+X.XX.XX.XX.XX.XX.XX.XX..X
+X.......................X
+X..XX.XX.XX.XX.XX.XX.XX.X
+X.......................X
+X.XX.XX.XX.XX.XX.XX.XX..X
+X.......................X
+X..XX.XX.XX.XX.XX.XX.XX.X
+X.......................X
+X.XX.XXXXXXXXXXXXXX.XX..X
+X.......................X
+XXXXXXXXXXXXXXXXXXXXXXXXX
