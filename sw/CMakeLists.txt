@@ -13,7 +13,7 @@ set(TALKBOX_LIBS ${CMAKE_CURRENT_LIST_DIR}/libs)
 #
 # The Pico's own USB is used for optional power supply, debug console
 # and alternative config console in absence of the screen & buttons.
-option(TALKBOX_USB_HOST_PIO "PIO USB host for HID devices" OFF)
+option(TALKBOX_USB_HOST_PIO "PIO USB host for HID devices" ON)
 if (TALKBOX_USB_HOST_PIO AND NOT DEFINED PICO_PIO_USB_PATH)
   set(PICO_PIO_USB_PATH ${TALKBOX_LIBS}/Pico-PIO-USB)
 endif()
