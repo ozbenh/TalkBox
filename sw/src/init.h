@@ -22,15 +22,10 @@ namespace Adb {
 	class Power;
 };
 
-/* The menu buttons: the display module's keys, on header J8, to ground,
- * so active low
- */
-#define BTN_BACK_PIN	10	/* K4, "*" */
-#define BTN_OK_PIN	11	/* K3, "#" */
-#define BTN_NEXT_PIN	12	/* K2, "<", down */
-#define BTN_PREV_PIN	27	/* K1, ">", up */
-
-/* Their debouncing, how long OK must be held to mean Back, and Up and
+/* The menu buttons are the display module's keys, on header J8, to
+ * ground, so active low (TB_GPIO_BTN_* in hw_rev_map.h).
+ *
+ * Their debouncing, how long OK must be held to mean Back, and Up and
  * Down's autorepeat: after held that long, then every BTN_REPEAT_MS
  */
 #define BTN_DEBOUNCE_MS		20
@@ -84,9 +79,9 @@ bool cyw43_up(void);
  */
 [[noreturn]] void factory_reset(void);
 
-/* Give ADB's power key and +5 V their pins (adb_power.h). On the Pico, GP9
- * grounds pin 2 through Q4, GP7 reads the button through Q3 (and sees GP9's
- * press too), and GP26 reads the +5 V through R35/R36. The simulator has none.
+/* Give ADB's power key and +5 V their pins (adb_power.h). On the Pico, PSW_TX
+ * grounds pin 2 through Q4, PSW_RX reads the button through Q3 (and sees PSW_TX's
+ * press too), and ADB_5V_SENSE reads the +5 V through R35/R36. The simulator has none.
  */
 void power_configure(Adb::Power *power);
 

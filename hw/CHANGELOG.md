@@ -1,5 +1,79 @@
 # TalkBox hat: changelog
 
+## After 0.8, to do
+
+- U1's castellated GND pads (3, 8, 13, 18, 23, 28, 38) need thermal reliefs (2026-12-23, the
+  user on the 0.8 board): they are hard to solder. The GND pour has reliefs for through-hole
+  pads only, so these SMD pads join it solid. Set U1's own zone connection to thermal reliefs
+  and leave the pour's setting alone, so the other SMD pads stay solid. Then check DRC for
+  starved thermals, pin 38 above all (its through-hole pad already is), and that the left
+  strip keeps a good ground through pins 13 and 28.
+- U4 is a little too close to J9 for some USB-A connectors (2026-12-23, the user on the 0.8
+  board): the one from Mouser fits, but the plastic at its back touches U4's body, not its pins,
+  so it is harmless; a cheaper one from Jaycar is well clear. J9's footprint,
+  `USB_A_Connfly_DS1095`, ends at y 64.0; U4's body starts at y 64.8. Move U4 back a little if
+  the layout allows.
+
+## 0.8 (ordered from JLCPCB 2026-12-16)
+
+Since 0.7: the board is shrunk and re-laid out from scratch (2026-12-04 to 12-08).
+
+Board:
+
+- 93.5 x 63 mm instead of 100 x 100 mm, still 2 layers with every assembled part on the top
+  side. GND pour on both sides, with stitching vias.
+- The Pico sits at the left, with its USB end on the back edge (y 50) and its antenna end on
+  the front edge (y 101).
+- U1 uses `Module:RaspberryPi_Pico_Common_Unspecified`: castellated SMD pads as well as the
+  through-holes, so the Pico can be soldered flat on the board or on headers (0.7 had
+  `RaspberryPi_Pico_Common_THT`).
+- Antenna: a 14 x 9 mm notch under the antenna, open to the board edge, as the Pico 2 W
+  datasheet's keep-out (section 2.2.1) asks; it replaces 0.7's closed cutout in the middle of
+  the board. No top-layer copper and no vias between the Pico's pin rows (rule area "Pico
+  underside"). No ground fill in the corner beside and below the antenna's end (rule area
+  "Antenna corner", (74, 101) to (83.25, 113)); R29, R30 and D6 moved right for it.
+- H9-H12, the 0.96" display module's standoffs, are M2 holes (2.2 mm drill, 4.2 mm pad,
+  `talkbox:MountingHole_2.2mm_M2_Pad_D4.2mm`): the module's holes are much smaller than the
+  3 mm ones 0.7 had. H5-H8, the 1.3" module's, stay 3 mm.
+- Fiducials FID1-FID3 4.5 mm from the nearest board edge.
+- DRC clean, with 19 reviewed exclusions in `talkbox.kicad_pro`: the Pico's silkscreen outline
+  at the board edges, U1 and U5's library differences (comment and fab text sizes only), the
+  starved thermals at H10 and U1 pin 38, and the GND link between U1 pins 13 and 28 (the left
+  strip joins the rest of the ground only through the Pico's own GND pins).
+
+GPIOs (the firmware needs a pin table per board, `sw/src/hw_rev_map.cpp`; it tells 0.8 from 0.7
+by GP13 read with the pad's pull-up at boot: on 0.7 it is DBG_RX and reads high, on 0.8 it is
+LT_TXEN_B, which R5 pulls down):
+
+| GPIO | 0.7 | 0.8 |
+|---|---|---|
+| GP0, GP1 | LT_TXD, LT_TXEN_A | HOST_FLT, HOST_PWR |
+| GP2, GP3 | LT_TXEN_B, LT_RXA | USB_DP, USB_DM (J9) |
+| GP4, GP5 | LT_RXB, ADB_RX | DBG_TX, DBG_RX (UART1, J5) |
+| GP6, GP7, GP8 | ADB_TX, PSW_RX, HOST_PWR | PSW_TX, ADB_TX, ADB_RX |
+| GP9, GP10 | PSW_TX, BTN1 | LT_RXA, LT_RXB |
+| GP11, GP12, GP13 | BTN2, BTN3, DBG_RX | LT_TXD, LT_TXEN_A, LT_TXEN_B |
+| GP14, GP15 | USB_DP, USB_DM | LED1, LED2 (J4) |
+| GP16, GP17 | USB2_DM, USB2_DP | I2C_SDA, I2C_SCL |
+| GP18-GP21 | GP18, GP19 (J4), I2C_SDA, I2C_SCL | BTN1-BTN4 |
+| GP22 | HOST_FLT | PSW_RX |
+| GP26 | ADB_5V_SENSE | ADB_5V_SENSE |
+| GP27, GP28 | BTN4, DBG_TX | USB2_DM, USB2_DP (J14) |
+
+Parts:
+
+- U6 (INA226) and its decoupler C11 are fitted (DNF in 0.7's schematic, added by hand to its
+  JLCPCB BOM).
+- Removed: the test points TP1-TP11, JP1, J10, J11, J13, SW3, D3, R18 and R19 (all DNF or
+  test-only in 0.7).
+- The 0805 resistors are 0603 (`R_0603_1608Metric`): R1-R3, R5, R7, R8, R10-R13, R20-R23,
+  R31-R37, R39, R40 (the 1206 ones, R6, R9, R27-R30 and R38, stay). Their MPN and LCSC fields moved to
+  UNI-ROYAL's 0603WAF parts, still JLCPCB basic (2026-12-16; until then they still named the
+  0805 parts).
+- SW2: PAIR_B- on pin 2 and TERM_B on pin 3 (swapped), which removes a crossing.
+- `talkbox_mouser_bom.csv` follows: 0603 resistors, U6 and C11 fitted, the removed parts
+  and the Pico's socket strips and jumper cap gone (2026-12-16).
+
 ## 0.7, changes before the first order (2026-11-27)
 
 - D5, D6 (2026-11-27): ProTek PSM712-LF-T7 (LCSC C32677, JLCPCB basic) instead of the Bourns

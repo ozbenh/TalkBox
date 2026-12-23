@@ -12,15 +12,11 @@
 #include "tusb.h"
 
 #include "usb_host.h"
+#include "hw_rev_map.h"
 #include "hid_manager.h"
 #include "events.h"
 #include "log_subsystems.h"
 
-/* The ports' D+. J9's D- is the next pin (PIO_USB_PINOUT_DPDM), J14's
- * the one before (PIO_USB_PINOUT_DMDP)
- */
-#define USB_J9_DP_PIN		14
-#define USB_J14_DP_PIN		17
 /* The PIO block, all of it. UsbHost::init() must run before Bluetooth
  * starts, or the CYW43 driver takes this block first (main.cpp)
  */
@@ -91,7 +87,8 @@ bool UsbHost::init(Tdl::PollLoop *loop)
 {
 	pio_usb_configuration_t cfg = PIO_USB_DEFAULT_CONFIG;
 
-	cfg.pin_dp = USB_J9_DP_PIN;
+	/* J9's D- is the pin after D+ (PIO_USB_PINOUT_DPDM, the default) */
+	cfg.pin_dp = HwRev::gpio(TB_GPIO_USB_DP);
 	cfg.pio_tx_num = USB_PIO;
 	cfg.pio_rx_num = USB_PIO;
 
@@ -119,14 +116,17 @@ bool UsbHost::init(Tdl::PollLoop *loop)
 		tlog_alert(LogSub_Usb, "host: TinyUSB didn't start");
 		return false;
 	}
-	/* J14, Pico-PIO-USB's second root port (TinyUSB's port 2) */
-	if (pio_usb_host_add_port(USB_J14_DP_PIN, PIO_USB_PINOUT_DMDP) != 0)
+	/* J14, Pico-PIO-USB's second root port (TinyUSB's port 2), D- the
+	 * pin before D+
+	 */
+	if (pio_usb_host_add_port(HwRev::gpio(TB_GPIO_USB2_DP), PIO_USB_PINOUT_DMDP) != 0)
 		tlog_alert(LogSub_Usb, "host: J14 couldn't be added");
 
 	UsbPoller *poller = new UsbPoller();
 	poller->attach(loop);
-	tlog_debug(LogSub_Usb, "host: J9 on GP%d/GP%d, J14 on GP%d/GP%d", USB_J9_DP_PIN,
-		   USB_J9_DP_PIN + 1, USB_J14_DP_PIN, USB_J14_DP_PIN - 1);
+	tlog_debug(LogSub_Usb, "host: J9 on GP%u/GP%u, J14 on GP%u/GP%u",
+		   HwRev::gpio(TB_GPIO_USB_DP), HwRev::gpio(TB_GPIO_USB_DM),
+		   HwRev::gpio(TB_GPIO_USB2_DP), HwRev::gpio(TB_GPIO_USB2_DM));
 	return true;
 }
 

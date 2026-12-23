@@ -25,6 +25,14 @@
 #include "adb_power.h"
 #include "log_subsystems.h"
 
+/* The board: the menu buttons, on 0.7's pins like the rest of the
+ * simulated board (sim_adb.cpp)
+ */
+#define BTN_BACK_PIN	10	/* K4, "*" */
+#define BTN_OK_PIN	11	/* K3, "#" */
+#define BTN_NEXT_PIN	12	/* K2, "<", down */
+#define BTN_PREV_PIN	27	/* K1, ">", up */
+
 static struct termios	s_saved_termios;
 static bool		s_stdin_eof;
 /* The terminal types on the Mac, not on TalkBox's console */

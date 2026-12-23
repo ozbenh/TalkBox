@@ -96,6 +96,7 @@ add_executable(talkbox
   src/main.cpp
   src/log_subsystems.cpp
   src/pico_init.cpp
+  src/hw_rev_map.cpp
   src/ui.cpp
   src/ui_bt.cpp
   src/ui_wifi.cpp
@@ -156,11 +157,6 @@ target_include_directories(talkbox PRIVATE ${CMAKE_CURRENT_LIST_DIR}/config)
 # Other misc definitions
 target_compile_definitions(talkbox PRIVATE
     TALKBOX_VERSION="${PROJECT_VERSION}"
-    # The pico2_w default UART pins (GP0/GP1) are LocalTalk on TalkBox,
-    # the debug console UART is on J5
-    PICO_DEFAULT_UART=0
-    PICO_DEFAULT_UART_TX_PIN=28
-    PICO_DEFAULT_UART_RX_PIN=13
     # Core 1 never touches flash once initialized (src/core1_guard.h): core 0
     # writes flash (Bluetooth's pairing keys) without pausing it
     PICO_FLASH_ASSUME_CORE1_SAFE=1
@@ -174,7 +170,9 @@ if (DEFINED TALKBOX_USB_CORE)
   target_compile_definitions(talkbox PRIVATE TALKBOX_USB_CORE=${TALKBOX_USB_CORE})
 endif()
 
-# The SDK stdio console is currently on the Pico's USB
+# The SDK stdio console is currently on the Pico's USB. With the UART too,
+# pico_init() puts it on J5, on the board's pins (src/hw_rev_map.h): the
+# pico2_w defaults (GP0/GP1) are other signals on TalkBox
 pico_enable_stdio_usb(talkbox 1)
 pico_enable_stdio_uart(talkbox 0)
 # Room for the console's bursts: with TinyUSB's 64 bytes, each line kept printf waiting

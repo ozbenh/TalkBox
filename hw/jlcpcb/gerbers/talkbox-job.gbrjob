@@ -5,17 +5,17 @@
       "Application": "Pcbnew",
       "Version": "10.0.8-1.fc45"
     },
-    "CreationDate": "2026-11-27T13:33:57+11:00"
+    "CreationDate": "2026-12-16T22:25:19+11:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
       "Name": "talkbox",
       "GUID": "74616c6b-626f-4782-9e6b-696361645f70",
-      "Revision": "0.7 - 1"
+      "Revision": "0.8 - 1"
     },
     "Size": {
-      "X": 100.1,
-      "Y": 100.1
+      "X": 93.55,
+      "Y": 63.05
     },
     "LayerNumber": 2,
     "BoardThickness": 1.6,
@@ -27,9 +27,9 @@
       "PadToPad": 0.2,
       "PadToTrack": 0.2,
       "TrackToTrack": 0.2,
-      "MinLineWidth": 0.1874,
-      "TrackToRegion": 0.3,
-      "RegionToRegion": 0.3
+      "MinLineWidth": 0.25,
+      "TrackToRegion": 0.5,
+      "RegionToRegion": 0.5
     }
   ],
   "FilesAttributes": [

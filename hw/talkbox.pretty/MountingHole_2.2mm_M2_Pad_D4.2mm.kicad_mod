@@ -1,0 +1,33 @@
+(footprint "MountingHole_2.2mm_M2_Pad_D4.2mm"
+  (version 20240108)
+  (generator "konnect")
+  (layer "F.Cu")
+  (descr "Mounting hole, 2.2 mm plated (finished), 4.2 mm copper ring on both sides: M2 standoffs for the 0.96\" display module")
+  (tags "mounting hole M2 standoff")
+  (attr exclude_from_pos_files exclude_from_bom allow_missing_courtyard)
+  (pad "1" thru_hole circle (at 0 0) (size 4.2 4.2) (drill 2.2) (layers "*.Cu" "*.Mask"))
+  (fp_circle
+    (center 0 0)
+    (end 2.1 0)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (fill no)
+    (layer "F.Fab")
+    (uuid "29050103-5efa-4184-a3ee-0d8c032bfeac")
+  )
+  (fp_circle
+    (center 0 0)
+    (end 1.1 0)
+    (stroke
+      (width 0.1)
+      (type solid)
+    )
+    (fill no)
+    (layer "F.Fab")
+    (uuid "b9c00e9e-b019-45ec-80aa-421b3fab9690")
+  )
+  (fp_text reference "REF**" (at 0.0000 -3.6000 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_text value "MountingHole_2.2mm_M2_Pad_D4.2mm" (at 0.0000 3.6000 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+)

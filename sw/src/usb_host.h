@@ -3,7 +3,7 @@
 
 /*
  * The USB host ports, for keyboards and mice (TALKBOX_USB_HOST_PIO): TinyUSB on
- * Pico-PIO-USB, J9 on GP14 (D+) and GP15 (D-), J14 on GP17 (D+) and GP16 (D-),
+ * Pico-PIO-USB, J9 on USB_DP and USB_DM, J14 on USB2_DP and USB2_DM (hw_rev_map.h),
  * on core 0 (placement.h). Each HID interface that is a keyboard or a mouse
  * gets one of the USB HID devices (hid_manager.h), as each Bluetooth
  * connection does.

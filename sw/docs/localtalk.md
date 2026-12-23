@@ -94,7 +94,7 @@ Two times rule the dialogs:
 - **The Mac's serial port** carries LocalTalk on two differential pairs, RS-422 style: the Mac drives one of them (its TxD) and listens to the other (its RxD). The Mac's serial chip, the Z8530 SCC, does the framing and the coding in hardware.
 - **TalkBox's connector**, J3, has the same two pairs: pair A on pins 3 and 6, pair B on pins 5 and 8. Which of them the Mac drives depends on the cable: with a crossed cable, the Mac's TxD arrives on pair B. So TalkBox listens to both pairs, finds out which one the Mac drives, and only ever drives the other one.
 - **A driver** puts a level on a pair. A node turns its driver on only while it sends, and off again after. **A receiver** reads a pair's level. When no driver is on, the receiver reads high: that is its fail-safe level. So **an idle line reads high**.
-- **The pins**: the receivers of pairs A and B on GPIO 3 and 4; the sender's data on GPIO 0, and the drivers' enables for pairs A and B on GPIO 1 and 2. SW2 switches the terminators on both pairs.
+- **The pins**: the receivers of pairs A and B on LT_RXA and LT_RXB; the sender's data on LT_TXD, and the drivers' enables for pairs A and B on LT_TXEN_A and LT_TXEN_B, the two GPIOs right after LT_TXD. Their numbers depend on the board (src/hw_rev_map.cpp): GPIO 3, 4, 0, 1, 2 on 0.7, GPIO 9, 10, 11, 12, 13 on 0.8. SW2 switches the terminators on both pairs.
 
 TalkBox has no SCC: its RP2040 or RP2350 does the coding and the framing itself, with its PIO for the timing (sections 6 and 10).
 
@@ -419,9 +419,9 @@ The send side works the other way round, but the CPU does almost all of its work
 
 lt_tx doesn't know about bits, FM0 or flags. It plays a waveform, a **sample** every half cell (2.17 us): half a cell is FM0's finest detail (section 3). A sample is 3 bits, the three pins it drives:
 
-- bit 0, the data (GPIO 0): 1 for high, as the receivers read it;
-- bit 1, pair A's driver enable (GPIO 1);
-- bit 2, pair B's driver enable (GPIO 2).
+- bit 0, the data (LT_TXD): 1 for high, as the receivers read it;
+- bit 1, pair A's driver enable (LT_TXEN_A);
+- bit 2, pair B's driver enable (LT_TXEN_B).
 
 Here are the data bits of the samples for the bits 1 0 1, after a cell at the idle level, with the driver on all along:
 

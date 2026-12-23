@@ -1,6 +1,13 @@
 #include <stdio.h>
 
 #include "pico/stdlib.h"
+#if LIB_PICO_STDIO_USB
+#include "pico/stdio_usb.h"
+#endif
+#if LIB_PICO_STDIO_UART
+#include "hardware/uart.h"
+#include "pico/stdio_uart.h"
+#endif
 #include "pico/multicore.h"
 #include "hardware/clocks.h"
 #include "hardware/i2c.h"
@@ -22,6 +29,7 @@
 #include "tdl_poll.h"
 
 #include "init.h"
+#include "hw_rev_map.h"
 #include "events.h"
 #include "core1.h"
 #include "core1_guard.h"
@@ -35,9 +43,6 @@
 #define WAIT_FOR_CONSOLE	0
 
 #define DISP_I2C_PORT	i2c0
-/* GPIO numbers, not pin numbers: GP20 is pin 26, GP21 is pin 27 */
-#define DISP_I2C_SDA	20
-#define DISP_I2C_SCL	21
 #define DISP_I2C_BAUDS	400000
 #define DISP_I2C_ADDR	0x3c
 /* U6, the INA226, on the same bus (A0 and A1 to ground) */
@@ -50,32 +55,21 @@
 #define DISP_PROBE_MS		500
 #define DISP_PROBE_EVERY_MS	10
 
-#define ADB_RX_PIN		5
-#define ADB_TX_PIN		6
-#define ADB_PSW_RX_PIN		7
-#define ADB_PSW_TX_PIN		9
-#define ADB_5V_SENSE_PIN	26
 /* The +5 V's divider, R35 100 k over R36 68 k */
 #define ADB_5V_R_TOP		100.0f
 #define ADB_5V_R_BOTTOM		68.0f
-/* The data, then pair A's and pair B's enables, in a row (net/localtalk/tx.pio) */
-#define LT_TXD_PIN		0
-#define LT_RXA_PIN		3
-#define LT_RXB_PIN		4
-/* U4, the USB host sockets' power switch: its enable, and its fault
- * output (low on an over-current or over-temperature, R33 pulls it up)
- */
-#define USB_HOST_PWR_PIN	8
-#define USB_HOST_FLT_PIN	22
 
 static Tdl::Display *init_display(void)
 {
 	/* Initialize I2C for the display */
+	unsigned int sda = HwRev::gpio(TB_GPIO_I2C_SDA);
+	unsigned int scl = HwRev::gpio(TB_GPIO_I2C_SCL);
+
 	i2c_init(DISP_I2C_PORT, DISP_I2C_BAUDS);
-	gpio_set_function(DISP_I2C_SDA, GPIO_FUNC_I2C);
-	gpio_set_function(DISP_I2C_SCL, GPIO_FUNC_I2C);
-	gpio_pull_up(DISP_I2C_SDA);
-	gpio_pull_up(DISP_I2C_SCL);
+	gpio_set_function(sda, GPIO_FUNC_I2C);
+	gpio_set_function(scl, GPIO_FUNC_I2C);
+	gpio_pull_up(sda);
+	gpio_pull_up(scl);
 	Tdl::I2CDev *i2c_disp = new Tdl::I2CDevRP2040(DISP_I2C_ADDR, DISP_I2C_PORT, DISP_I2C_BAUDS);
 	if (i2c_disp->configure() != 0) {
 		tlog_alert(LogSub_Ui, "display: I2C bus setup failed");
@@ -137,7 +131,9 @@ static volatile bool s_core1_ready;
 /* LocalTalk, on the calling core and loop (nullptr: its default one) */
 static void start_localtalk(Tdl::PollLoop *loop)
 {
-	static const Lt::Engine::Pins pins = { LT_RXA_PIN, LT_RXB_PIN, LT_TXD_PIN };
+	const Lt::Engine::Pins pins = { HwRev::gpio(TB_GPIO_LT_RXA),
+					HwRev::gpio(TB_GPIO_LT_RXB),
+					HwRev::gpio(TB_GPIO_LT_TXD) };
 
 	Lt::engine()->start(loop, &pins);
 }
@@ -147,7 +143,7 @@ static void start_localtalk(Tdl::PollLoop *loop)
  */
 static void TDL_RAM_FUNC(core1_main)(void *ctx)
 {
-	s_core1->start(ADB_RX_PIN, ADB_TX_PIN);
+	s_core1->start(HwRev::gpio(TB_GPIO_ADB_RX), HwRev::gpio(TB_GPIO_ADB_TX));
 #if TALKBOX_LT_CORE == 1
 	start_localtalk(&s_core1->loop);
 #endif
@@ -196,28 +192,30 @@ bool cyw43_up(void)
 }
 
 /* The restart buttons (init.h), set up by pico_init() */
-static const unsigned int RESTART_PINS[] = { BTN_PREV_PIN, BTN_NEXT_PIN, BTN_BACK_PIN };
+static const TbGpio RESTART_PINS[] = { TB_GPIO_BTN_PREV, TB_GPIO_BTN_NEXT, TB_GPIO_BTN_BACK };
 
 static void init_restart_buttons(void)
 {
-	for (unsigned int pin : RESTART_PINS) {
-		gpio_init(pin);
-		gpio_pull_up(pin);
+	for (TbGpio g : RESTART_PINS) {
+		gpio_init(HwRev::gpio(g));
+		gpio_pull_up(HwRev::gpio(g));
 	}
 }
 
 bool restart_buttons_held(void)
 {
-	for (unsigned int pin : RESTART_PINS)
-		if (gpio_get(pin))
+	for (TbGpio g : RESTART_PINS)
+		if (gpio_get(HwRev::gpio(g)))
 			return false;
 	return true;
 }
 
 /* The menu buttons (init.h): to ground, with the pads' pull-ups */
-static void add_button(unsigned int pin, Tdl::EventReceiver *target, uint32_t ev,
+static void add_button(TbGpio g, Tdl::EventReceiver *target, uint32_t ev,
 		       uint32_t up_ev = 0, uint32_t long_ev = 0, bool repeat = false)
 {
+	unsigned int pin = HwRev::gpio(g);
+
 	gpio_init(pin);
 	gpio_pull_up(pin);
 	(new Tdl::PolledEventGpio(Tdl::GPIOPinRP2040(pin), false, target, ev, up_ev,
@@ -229,13 +227,13 @@ static void add_button(unsigned int pin, Tdl::EventReceiver *target, uint32_t ev
 void init_buttons(Tdl::EventReceiver *target)
 {
 	/* Up and Down repeat while held, and tell when they are released */
-	add_button(BTN_PREV_PIN, target, UI_EV_PREV, UI_EV_PREV_UP, 0, true);
-	add_button(BTN_NEXT_PIN, target, UI_EV_NEXT, UI_EV_NEXT_UP, 0, true);
+	add_button(TB_GPIO_BTN_PREV, target, UI_EV_PREV, UI_EV_PREV_UP, 0, true);
+	add_button(TB_GPIO_BTN_NEXT, target, UI_EV_NEXT, UI_EV_NEXT_UP, 0, true);
 	/* Long presses on OK and Back, for the EditPage; other pages take them as Back
 	 * (ui.cpp)
 	 */
-	add_button(BTN_OK_PIN, target, UI_EV_OK, 0, UI_EV_OK_LONG);
-	add_button(BTN_BACK_PIN, target, UI_EV_BACK, 0, UI_EV_BACK_LONG);
+	add_button(TB_GPIO_BTN_OK, target, UI_EV_OK, 0, UI_EV_OK_LONG);
+	add_button(TB_GPIO_BTN_BACK, target, UI_EV_BACK, 0, UI_EV_BACK_LONG);
 }
 
 void restart(void)
@@ -247,7 +245,8 @@ void restart(void)
 
 void power_configure(Adb::Power *power)
 {
-	power->configure(ADB_PSW_TX_PIN, ADB_PSW_RX_PIN, ADB_5V_SENSE_PIN,
+	power->configure(HwRev::gpio(TB_GPIO_PSW_TX), HwRev::gpio(TB_GPIO_PSW_RX),
+			 HwRev::gpio(TB_GPIO_ADB_5V_SENSE),
 			 (ADB_5V_R_TOP + ADB_5V_R_BOTTOM) / ADB_5V_R_BOTTOM);
 }
 
@@ -261,7 +260,7 @@ public:
 protected:
 	void poll()
 	{
-		bool fault = !gpio_get(USB_HOST_FLT_PIN);
+		bool fault = !gpio_get(HwRev::gpio(TB_GPIO_HOST_FLT));
 
 		if (fault == m_fault)
 			return;
@@ -285,14 +284,19 @@ private:
  */
 static void init_usb_power(void)
 {
-	/* R33 pulls the fault output up, so no pad pull */
-	gpio_init(USB_HOST_FLT_PIN);
-	gpio_disable_pulls(USB_HOST_FLT_PIN);
+	unsigned int flt = HwRev::gpio(TB_GPIO_HOST_FLT);
+	unsigned int pwr = HwRev::gpio(TB_GPIO_HOST_PWR);
+
+	/* The fault output goes low on an over-current or over-temperature.
+	 * R33 pulls it up, so no pad pull.
+	 */
+	gpio_init(flt);
+	gpio_disable_pulls(flt);
 	(new UsbPowerWatch())->attach();
 
-	gpio_init(USB_HOST_PWR_PIN);
-	gpio_put(USB_HOST_PWR_PIN, true);
-	gpio_set_dir(USB_HOST_PWR_PIN, true);
+	gpio_init(pwr);
+	gpio_put(pwr, true);
+	gpio_set_dir(pwr, true);
 }
 
 /* The settings: one sector per bank, just below Bluetooth's storage
@@ -343,15 +347,31 @@ void panic_halt(void)
 	}
 }
 
+/* Start the console: on USB, and on the debug UART (J5) when the build has
+ * it (pico_enable_stdio_uart() in CMakeLists.txt), on this board's pins.
+ * The SDK's stdio_init_all() would put the UART on fixed pins.
+ */
+static void init_console(void)
+{
+#if LIB_PICO_STDIO_USB
+	stdio_usb_init();
+#endif
+#if LIB_PICO_STDIO_UART
+	stdio_uart_init_full(uart_get_instance(HwRev::dbg_uart()), PICO_DEFAULT_UART_BAUD_RATE,
+			     HwRev::gpio(TB_GPIO_DBG_TX), HwRev::gpio(TB_GPIO_DBG_RX));
+#endif
+}
+
 Tdl::Display *pico_init(void)
 {
+	HwRev::detect();
 	init_restart_buttons();
 #if TALKBOX_USB_HOST_PIO
 	/* USB in PIO needs a multiple of 48 MHz (Pico-PIO-USB) */
 	if (!set_sys_clock_khz(120000, false))
 		panic_halt();
 #endif
-	stdio_init_all();
+	init_console();
 
 #if WAIT_FOR_CONSOLE
 	while (!stdio_usb_connected()) {
@@ -360,6 +380,7 @@ Tdl::Display *pico_init(void)
 	printf("Press any key to start...\n");
 	getchar();
 #endif
+	tlog_info(LogSub_Sys, "board: TalkBox %s", HwRev::name());
 
 	init_usb_power();
 	Tdl::Display *disp = init_display();
